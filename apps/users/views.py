@@ -5,6 +5,7 @@ from rest_framework.views import APIView
 from rest_framework.authtoken.models import Token
 from rest_framework import status
 from .serializers import SignupSerializer
+from rest_framework_simplejwt.tokens import RefreshToken
 
 
 class MeView(APIView):
@@ -29,8 +30,13 @@ class SignupView(APIView):
         if serializer.is_valid():
             user = serializer.save()
             token, _ = Token.objects.get_or_create(user=user)
+            refresh = RefreshToken.for_user(user)
             return Response({
                 'token': token.key,
+                'jwt': {
+                    'access': str(refresh.access_token),
+                    'refresh': str(refresh),
+                },
                 'user': {
                     'id': user.id,
                     'username': user.username,
@@ -40,3 +46,4 @@ class SignupView(APIView):
                 }
             }, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
